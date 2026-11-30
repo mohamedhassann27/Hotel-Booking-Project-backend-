@@ -71,7 +71,7 @@ class authController{
     async googleLogin(req:Request, res: Response, next: NextFunction){
         const {googleIdToken}= req.body
         if(!googleIdToken){
-            return next(appError("Google ID token is required", 400))
+            return next(appError("Google ID is required", 400))
         }
         try{
             const ticket= await googleClient.verifyIdToken({idToken: googleIdToken, audience: process.env.GOOGLE_CLIENT_ID as string})
@@ -99,7 +99,7 @@ class authController{
 
             const email= payload.email.toLowerCase().trim()
             if(!user){
-                user= await User.create({name: payload.name, email, googleId})
+                user= await User.create({name: payload.name, email: email, googleId})
             }
 
 
