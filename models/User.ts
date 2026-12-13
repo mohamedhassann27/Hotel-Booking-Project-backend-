@@ -19,10 +19,15 @@ const UserSchema= new mongoose.Schema({
         },
         password: {
             type: String,
-            required: [true, "password is required"],
+            // required: [true, "password is required"],
             minlength: [5, "password must be at least 5 characters long"],
             trim: true,
             select: false
+        },
+        googleId:{
+            type: String,
+            unique: true,
+            sparse: true, // Allow multiple documents to have a null value for googleId
         },
         phone: {
             type: String,

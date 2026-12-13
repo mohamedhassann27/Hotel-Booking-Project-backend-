@@ -6,7 +6,11 @@ import bcrypt from "bcrypt"
 import { generateAccessToken, generateRefreshToken } from "../utils/generateToken.js";
 import appError from '../middleware/appError.js';
 import { loginSchema, registerSchema } from '../validator/userValidator.js';
+import { LoginTicket, OAuth2Client } from 'google-auth-library';
 
+
+
+const googleClient= new OAuth2Client(process.env.GOOGLE_CLIENT_ID) // Initialize the Google OAuth2 client
 class authController{
 
     async register(req:Request, res: Response, next: NextFunction){
@@ -53,16 +57,65 @@ class authController{
             const accessToken= generateAccessToken(existingUser)
             const refreshToken= generateRefreshToken(existingUser)
     
-            res.cookie("refreshToken", refreshToken, {httpOnly: true, secure: true, sameSite: "none"})
+            // res.cookie("refreshToken", refreshToken, {httpOnly: true, secure: true, sameSite: "none"})
     
-            return res.status(200).json({success: true, message: "User logged in successfully", user: {id: existingUser._id, name: existingUser.name, email: existingUser.email, phone: existingUser.phone, role: existingUser.role}, accessToken})
+            return res.status(200).json({
+                success: true, message: "User logged in successfully", 
+                user: {id: existingUser._id, name: existingUser.name, email: existingUser.email, phone: existingUser.phone, role: existingUser.role}, tokens: {accessToken, refreshToken}
+            })
+        }catch(err){
+            next(err)
+        }
+    }
+
+    async googleLogin(req:Request, res: Response, next: NextFunction){
+        const {googleIdToken}= req.body
+        if(!googleIdToken){
+            return next(appError("Google ID is required", 400))
+        }
+        try{
+            const ticket= await googleClient.verifyIdToken({idToken: googleIdToken, audience: process.env.GOOGLE_CLIENT_ID as string})
+            const payload= ticket.getPayload()
+            if(!payload || !payload.sub || !payload.email || !payload.email_verified || !payload.name){
+                return next(appError("Invalid Google account", 401))
+            }
+            const googleId=payload.sub
+
+            let user= await User.findOne({googleId})
+
+            if(!user){
+                user= await User.findOne({email: payload.email})
+                if(user){
+                    if (!user.isActive) {
+                        return next(appError("Your account is deactivated", 403));
+                    }
+                    if(user.googleId && user.googleId !== googleId){
+                        return next(appError("This email is already associated with another Google account", 409))
+                    }
+                    user.googleId= googleId
+                    await user.save()
+                }
+            }
+
+            const email= payload.email.toLowerCase().trim()
+            if(!user){
+                user= await User.create({name: payload.name, email: email, googleId})
+            }
+
+
+            const accessToken= generateAccessToken(user)
+            const refreshToken= generateRefreshToken(user)
+            return res.status(200).json({
+                success: true, message: "User logged in successfully", 
+                user: {id: user._id, name: user.name, email: user.email, phone: user.phone, role: user.role}, tokens: {accessToken, refreshToken}
+            })
         }catch(err){
             next(err)
         }
     }
 
     async refreshToken(req:Request, res: Response, next: NextFunction){
-        const refreshToken= req.cookies.refreshToken
+        const {refreshToken}= req.body
         if(!refreshToken){
             return next(appError("Refresh token not found", 401))
         }
@@ -73,10 +126,15 @@ class authController{
                 return next(appError("User not found", 404))
             }
             const accessToken= generateAccessToken(user)
-            res.status(200).json({success: true, message:"access token refreshed successfully", accessToken})
+            res.status(200).json({success: true, message:"access token refreshed successfully", tokens: {accessToken}})
         }catch(err){
             next(err)
         }
+    }
+
+    async logout(req:Request, res: Response, next: NextFunction){
+        // res.clearCookie("refreshToken", {httpOnly: true, secure: true, sameSite: "none"})
+        res.status(200).json({success: true, message: "User logged out successfully"})
     }
 
 }
