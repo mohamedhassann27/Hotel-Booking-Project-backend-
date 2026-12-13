@@ -5,8 +5,8 @@ import authorize from "../middleware/authorize.js";
 
 const roomRouter= Router({mergeParams: true})
 
-roomRouter.get("/", auth, roomController.getAllRooms)
-roomRouter.get("/:roomId", auth, roomController.getRoomById)
+roomRouter.get("/", roomController.getAllRooms)
+roomRouter.get("/:roomId", roomController.getRoomById)
 roomRouter.post("/", auth, authorize("manager"), roomController.createRoom)
 roomRouter.delete("/:roomId", auth, authorize("manager"), roomController.deleteRoom)
 

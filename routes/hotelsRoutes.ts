@@ -5,8 +5,8 @@ import authorize from "../middleware/authorize.js";
 
 const hotelsRouter= Router()
 
-hotelsRouter.get("/", auth, hotelsController.getAllHotels)
-hotelsRouter.get("/:id", auth, hotelsController.getHotelById)
+hotelsRouter.get("/", hotelsController.getAllHotels)
+hotelsRouter.get("/:id", hotelsController.getHotelById)
 // hotelsRouter.post("/", auth,authorize("admin"), hotelsController.createHotel)
 hotelsRouter.post("/", auth, hotelsController.createHotel)
 // hotelsRouter.patch("/:id", auth, authorize("admin", "manager"), hotelsController.updateHotel)
