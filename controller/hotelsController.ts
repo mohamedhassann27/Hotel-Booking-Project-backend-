@@ -7,6 +7,7 @@ import type { TCreateHotel, THotel } from "../types/hotel.js";
 import hotelsQueryValidator from "../validator/hotelsQueryValidator.js";
 import User from "../models/User.js";
 import { createHotelsSchema, updateHotelSchema } from "../validator/hotelValidator.js";
+import Room from "../models/Room.js";
 
 class hotelsController{
 
@@ -32,10 +33,24 @@ class hotelsController{
             const totalHotels= await Hotel.countDocuments();
             const totalPages= Math.ceil(totalHotels / limitNumber)
     
+            const hotelsWithPrice = await Promise.all(
+                hotels.map(async (hotel) => {
+                    const cheapestRoom = await Room.findOne({
+                        hotel: hotel._id
+                    }).sort({ price: 1 }).select("price");
+
+                    return {
+                        ...hotel.toObject(),
+                        startingPrice: cheapestRoom?.price ?? null
+                    };
+                })
+            );
+
             res.status(200).json({
                 success: true, 
                 message: "Hotels retrieved successfully", 
-                data: hotels, 
+                // data: hotels, 
+                data: hotelsWithPrice, 
                 pagination:{
                     page: pageNumber,
                     limit: limitNumber,
