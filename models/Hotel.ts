@@ -27,6 +27,11 @@ const hotelSchema= new mongoose.Schema({
         required: [true, "Hotel location is required"],
         trim: true
     },
+    thumbnail: {
+        type: String,
+        required: [true, "Hotel thumbnail is required"],
+        trim: true
+    },
     images: {
         type: [String],
         default: []

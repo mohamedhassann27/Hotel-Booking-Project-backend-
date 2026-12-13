@@ -43,6 +43,11 @@ const roomSchema= new mongoose.Schema({
             min: [1, "Room quantity must be at least 1"],
             default: 1
         },
+        thumbnail:{
+            type: String,
+            required: [true, "Room thumbnail is required"],
+            trim: true
+        },
         images:{
             type: [String],
             default: []
